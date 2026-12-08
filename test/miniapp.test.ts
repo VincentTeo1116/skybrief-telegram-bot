@@ -315,8 +315,8 @@ describe("the way in from the chat", () => {
     const withApp = rows(reportKeyboard(makeUser(), "now", "https://x.dev/app/"));
     expect(without.flat().some((b) => b.web_app)).toBe(false);
     expect(rows(reportKeyboard(makeUser(), "now", null))).toEqual(without);
-    expect(withApp.slice(0, -1)).toEqual(without); // nothing else moved
-    expect(withApp.at(-1)).toEqual([{ text: "📱 Open dashboard", web_app: { url: "https://x.dev/app/" } }]);
+    expect(withApp.slice(1)).toEqual(without); // the other rows are unchanged
+    expect(withApp[0]).toEqual([{ text: "📱 Open dashboard", web_app: { url: "https://x.dev/app/" }, style: "primary" }]);
     expect(rows(appKeyboard("zh", "https://x.dev/app/"))[0][0].text).toBe("📱 打开天气面板");
   });
 });

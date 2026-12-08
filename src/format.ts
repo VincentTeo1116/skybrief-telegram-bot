@@ -2,6 +2,7 @@
  * Turn a Report into pretty Telegram HTML. Pure functions: easy to unit-test.
  * Every public function takes the user's `Prefs` (language, hidden sections, units, clock, compact mode).
  */
+import { greeting, todayHeadline, tomorrowHeadline } from "./headlines";
 import * as i18n from "./i18n";
 import { t } from "./i18n";
 import {
@@ -92,30 +93,6 @@ function rainOutlook(r: Report, p: Prefs): string {
   return `✅ ${s.text}`;
 }
 
-function airBlock(r: Report, p: Prefs): string[] {
-  const lang = p.lang;
-  const aq = r.aq;
-  const title = `🫁 <b>${t(lang, "air_title")}</b>`;
-  const lines = [title];
-  if (!aq) {
-    lines.push(t(lang, "air_unavail"));
-  } else {
-    const [emoji, label] = aqiBand(aq.aqi, lang);
-    lines.push(`${emoji} <b>AQI ${aq.aqi}</b> · ${label}`);
-    const extras: string[] = [];
-    if (aq.pm25 != null) extras.push(`PM2.5 ${aq.pm25.toFixed(0)} µg/m³`);
-    if (aq.pm10 != null) extras.push(`PM10 ${aq.pm10.toFixed(0)} µg/m³`);
-    if (aq.dominant) extras.push(t(lang, "pollutant", { p: esc(aq.dominant) }));
-    if (extras.length) lines.push(extras.join(" · "));
-  }
-  const o = airOutlookInfo(r, p);
-  if (o) {
-    const icon = o.kind === "rising" ? "📈" : o.kind === "falling" ? "📉" : "➡️";
-    lines.push(`${icon} ${o.text}`);
-  }
-  return lines;
-}
-
 /** The AQI outlook sentence (shared by the chat report and the mini app), or null when there is none worth showing. */
 export function airOutlookInfo(r: Report, p: Prefs): { kind: "rising" | "falling" | "steady"; text: string } | null {
   const aq = r.aq;
@@ -135,10 +112,6 @@ export function bestLines(r: Report, p: Prefs): string[] {
   else if (b.today === null) lines.push(t(lang, "best_none_today"));
   if (!b.today) lines.push(b.tomorrow ? t(lang, "best_tomorrow", { r: rangeOf(b.tomorrow, p) }) : t(lang, "best_none_tomorrow"));
   return lines;
-}
-
-function bestBlock(r: Report, p: Prefs): string {
-  return `🏃 <b>${t(p.lang, "sec_best")}</b>\n${bestLines(r, p).join("\n")}\n<i>${t(p.lang, "best_hint")}</i>`;
 }
 
 export function tips(r: Report, lang: Lang): string[] {
@@ -235,6 +208,25 @@ export function weatherMessage(r: Report, p: Prefs, ribbon?: string, warnings: W
   return p.compact ? compactMessage(r, p, ribbon, warnings) : fullMessage(r, p, ribbon, warnings);
 }
 
+/** A quote block (Telegram draws a coloured bar beside it); `folded` ones start collapsed with a tap to expand. */
+const quoteBlock = (lines: string[], folded = false) => `<blockquote${folded ? " expandable" : ""}>${lines.join("\n")}</blockquote>`;
+
+const greetingLine = (r: Report, p: Prefs) => {
+  const g = greeting(r.wx.current.time, p.lang, p.name, esc);
+  return `${g.emoji} <b>${g.text}</b>`;
+};
+
+/** One line under a daily report: when, and where the weather came from (the backup source is always named). */
+function shortFooter(r: Report, p: Prefs): string {
+  const src = t(p.lang, r.source === "met-no" ? "src_weather_backup" : "src_weather");
+  return `<i>🕒 ${t(p.lang, "observed", { t: i18n.clock(r.wx.current.time, p.lang, p.clock) })} · ${src}</i>`;
+}
+
+/**
+ * Today's report, kept short: greeting, any official warning, a one-line verdict, the temperature, and the three
+ * things people act on (rain, air, best time). Everything else is folded away under "More details".
+ * (Telegram does not allow a quote inside a quote, so each block stands on its own.)
+ */
 function fullMessage(r: Report, p: Prefs, ribbon: string | undefined, warnings: Warning[]): string {
   const lang = p.lang;
   const hidden = p.hidden;
@@ -245,47 +237,65 @@ function fullMessage(r: Report, p: Prefs, ribbon: string | undefined, warnings: 
 
   const head: string[] = [];
   if (ribbon) head.push(ribbon, "");
-  head.push(
-    `📍 <b>${esc(placeLabel(r.place))}</b>`,
-    `<i>${i18n.dateLong(c.time, lang)}</i>`,
-    "",
-    `${emoji} <b>${deg(c.temperature_2m, p)}${unitLetter(p)}</b> · ${desc}`,
-    `${t(lang, "feels")} ${deg(c.apparent_temperature, p)} · ▲ ${deg(d.temperature_2m_max[di], p)} ▼ ${deg(d.temperature_2m_min[di], p)}`,
-  );
-  const tr = trendLine(r, p);
-  if (tr) head.push(tr);
+  head.push(greetingLine(r, p), `📍 <b>${esc(placeLabel(r.place))}</b> · <i>${i18n.dateShort(c.time, lang)}</i>`);
   const blocks: string[] = [head.join("\n")];
-  const wblock = warningBlock(warnings, p, c.time);
-  if (wblock) blocks.push(wblock);
 
-  const facts: string[] = [];
+  const wblock = warningBlock(warnings, p, c.time);
+  if (wblock) blocks.push(quoteBlock([wblock]));
+
+  blocks.push(`<b>${todayHeadline(r, lang, warnings.length > 0, (iso) => hr(iso, p))}</b>`);
+  blocks.push(`${emoji} <b>${deg(c.temperature_2m, p)}${unitLetter(p)}</b>  ${desc} · ${t(lang, "feels")} ${deg(c.apparent_temperature, p)}`);
+
+  const key: string[] = [];
+  if (!hidden.has("rain")) key.push(rainOutlook(r, p));
+  if (!hidden.has("air")) {
+    if (!r.aq) key.push(`🫁 ${t(lang, "air_title")}: ${t(lang, "air_unavail")}`);
+    else {
+      const [dot, label] = aqiBand(r.aq.aqi, lang);
+      key.push(`${dot} <b>AQI ${r.aq.aqi}</b> · ${label}`);
+    }
+  }
+  if (!hidden.has("best")) key.push(`🏃 <b>${t(lang, "sec_best")}</b> · ${bestLines(r, p).join(" · ")}`);
+  if (key.length) blocks.push(quoteBlock(key));
+
+  const more: string[] = [`▲ ${deg(d.temperature_2m_max[di], p)} ▼ ${deg(d.temperature_2m_min[di], p)}`];
+  const tr = trendLine(r, p);
+  if (tr) more.push(tr);
+  const uv = d.uv_index_max[di];
+  if (!hidden.has("sun") && uv != null) more.push(`🕶 ${t(lang, "uv")} <b>${uv.toFixed(0)}</b> ${uvLabel(uv, lang)}`);
+  if (!hidden.has("forecast")) more.push(`📅 <b>${t(lang, "forecast_title")}</b>`, ...forecastLines(r, p));
   if (!hidden.has("details")) {
     const dir = c.wind_direction_10m != null ? i18n.compassDir(c.wind_direction_10m, lang) : "";
-    facts.push(
-      `💧 ${t(lang, "humidity")} <b>${Math.round(c.relative_humidity_2m)}%</b>    ` +
-        `💨 ${t(lang, "wind")} <b>${speed(c.wind_speed_10m, p)} ${dir}</b>`,
-      `☁️ ${t(lang, "cloud")} <b>${Math.round(c.cloud_cover)}%</b>    🧭 <b>${Math.round(c.pressure_msl)} hPa</b>`,
+    more.push(
+      `💧 ${t(lang, "humidity")} <b>${Math.round(c.relative_humidity_2m)}%</b>`,
+      `💨 ${t(lang, "wind")} <b>${speed(c.wind_speed_10m, p)} ${dir}</b>`,
+      `☁️ ${t(lang, "cloud")} <b>${Math.round(c.cloud_cover)}%</b> · 🧭 <b>${Math.round(c.pressure_msl)} hPa</b>`,
     );
   }
-  if (!hidden.has("sun")) {
-    const uv = d.uv_index_max[di];
-    facts.push(
-      `🌅 ${i18n.clock(d.sunrise[di], lang, p.clock)}    🌇 ${i18n.clock(d.sunset[di], lang, p.clock)}` +
-        (uv != null ? `    🕶 ${t(lang, "uv")} <b>${uv.toFixed(0)}</b> ${uvLabel(uv, lang)}` : ""),
-    );
+  if (!hidden.has("sun")) more.push(`🌅 ${i18n.clock(d.sunrise[di], lang, p.clock)} · 🌇 ${i18n.clock(d.sunset[di], lang, p.clock)}`);
+  if (!hidden.has("air")) {
+    const o = airOutlookInfo(r, p);
+    if (o) more.push(`${o.kind === "rising" ? "📈" : o.kind === "falling" ? "📉" : "➡️"} ${o.text}`);
+    if (r.aq) {
+      const extras: string[] = [];
+      if (r.aq.pm25 != null) extras.push(`PM2.5 ${r.aq.pm25.toFixed(0)} µg/m³`);
+      if (r.aq.pm10 != null) extras.push(`PM10 ${r.aq.pm10.toFixed(0)} µg/m³`);
+      if (r.aq.dominant) extras.push(t(lang, "pollutant", { p: esc(r.aq.dominant) }));
+      if (extras.length) more.push(extras.join(" · "));
+      more.push(
+        r.aq.station ? t(lang, "src_air_station", { name: esc(r.aq.station), km: (r.aq.km ?? 0).toFixed(0) }) : t(lang, "src_air_model"),
+      );
+    }
   }
-  if (facts.length) blocks.push(facts.join("\n"));
-  if (!hidden.has("air")) blocks.push(airBlock(r, p).join("\n"));
-  if (!hidden.has("rain")) blocks.push(`🌂 <b>${t(lang, "rain_title")}</b>\n${rainOutlook(r, p)}`);
-  if (!hidden.has("best")) blocks.push(bestBlock(r, p));
-  if (!hidden.has("forecast")) blocks.push([`📅 <b>${t(lang, "forecast_title")}</b>`, ...forecastLines(r, p)].join("\n"));
-  if (!hidden.has("tips")) blocks.push([`💡 <b>${t(lang, "tips_title")}</b>`, ...tips(r, lang).map((x) => `• ${x}`)].join("\n"));
+  if (!hidden.has("tips")) more.push(`💡 <b>${t(lang, "tips_title")}</b>`, ...tips(r, lang).map((x) => `• ${x}`));
+  if (!hidden.has("best")) more.push(`<i>🏃 ${t(lang, "best_hint")}</i>`);
+  blocks.push(quoteBlock([`<b>${t(lang, "more_details")}</b>`, ...more], true));
 
-  return blocks.join(`\n${DIVIDER}\n`) + "\n\n" + footer(r, p);
+  return blocks.join("\n\n") + "\n\n" + shortFooter(r, p);
 }
 
 /** The short version: a handful of lines that fit on one phone screen. Still honours hidden sections. */
-function compactMessage(r: Report, p: Prefs, ribbon: string | undefined, warnings: Warning[]): string {
+function compactMessage(r: Report, p: Prefs, ribbon: string | undefined, warnings: Warning[], greet = true): string {
   const lang = p.lang;
   const hidden = p.hidden;
   const c = r.wx.current;
@@ -295,6 +305,7 @@ function compactMessage(r: Report, p: Prefs, ribbon: string | undefined, warning
 
   const lines: string[] = [];
   if (ribbon) lines.push(ribbon, "");
+  if (greet) lines.push(greetingLine(r, p));
   lines.push(
     `📍 <b>${esc(placeLabel(r.place))}</b> · <i>${i18n.dateLong(c.time, lang)}</i>`,
     `${emoji} <b>${deg(c.temperature_2m, p)}${unitLetter(p)}</b> · ${desc}`,
@@ -334,8 +345,8 @@ export function hourlyMessage(r: Report, p: Prefs): string {
   return out.join("\n");
 }
 
-/** Tomorrow: summary, morning/afternoon/evening, air outlook, best time outside, tips. */
-export function tomorrowMessage(r: Report, p: Prefs, ribbon?: string): string {
+/** Tomorrow (also the evening report): greeting, verdict, the day's range, key facts, parts of the day, the rest folded. */
+export function tomorrowMessage(r: Report, p: Prefs): string {
   const lang = p.lang;
   const hidden = p.hidden;
   const d = r.wx.daily;
@@ -344,69 +355,55 @@ export function tomorrowMessage(r: Report, p: Prefs, ribbon?: string): string {
   const date = d.time[di];
   const [desc, emoji] = wmo(d.weather_code[di], true, lang);
 
-  const head: string[] = [];
-  if (ribbon) head.push(ribbon, "");
-  head.push(
-    `🌅 <b>${t(lang, "tomorrow")}</b> · <i>${i18n.dateLong(date, lang)}</i>`,
-    `📍 ${esc(placeLabel(r.place))}`,
-    "",
-    `${emoji} <b>${deg(d.temperature_2m_min[di], p)}–${deg(d.temperature_2m_max[di], p)}${unitLetter(p)}</b> · ${desc}`,
-  );
-  const blocks: string[] = [head.join("\n")];
+  const blocks: string[] = [
+    [greetingLine(r, p), `🌅 <b>${t(lang, "tomorrow")}</b> · <i>${i18n.dateShort(date, lang)}</i>`, `📍 ${esc(placeLabel(r.place))}`].join("\n"),
+    `<b>${tomorrowHeadline(r, di, lang)}</b>`,
+    `${emoji} <b>${deg(d.temperature_2m_min[di], p)}–${deg(d.temperature_2m_max[di], p)}${unitLetter(p)}</b>  ${desc}`,
+  ];
 
-  const facts: string[] = [];
+  const key: string[] = [];
   if (!hidden.has("rain")) {
     const mm = d.precipitation_sum?.[di];
-    facts.push(
+    key.push(
       `💧 ${t(lang, "rain_chance_day", { p: pct(d.precipitation_probability_max[di]) })}` +
         (mm != null && mm >= 1 ? t(lang, "rain_total", { mm: mm.toFixed(0) }) : ""),
     );
-  }
-  if (!hidden.has("details")) {
-    const w = d.wind_speed_10m_max?.[di];
-    if (w != null) facts.push(`💨 ${t(lang, "wind_up_to", { w: speed(w, p) })}`);
-  }
-  if (!hidden.has("sun")) {
-    const uv = d.uv_index_max[di];
-    facts.push(
-      `🌅 ${i18n.clock(d.sunrise[di], lang, p.clock)}    🌇 ${i18n.clock(d.sunset[di], lang, p.clock)}` +
-        (uv != null ? `    🕶 ${t(lang, "uv")} <b>${uv.toFixed(0)}</b> ${uvLabel(uv, lang)}` : ""),
-    );
-  }
-  if (facts.length) blocks.push(facts.join("\n"));
-
-  if (!hidden.has("forecast")) {
-    const per = dayPeriods(r, date);
-    if (per.length) {
-      blocks.push(
-        per
-          .map((x) => {
-            const [, e] = wmo(x.code, x.key !== "evening", lang); // evening gets the night icon (moon) when clear
-            return `<b>${t(lang, `p_${x.key}`)}</b> ${e} ${Number.isNaN(x.temp) ? "–" : deg(x.temp, p)} · 💧${x.prob}%`;
-          })
-          .join("\n"),
-      );
-    }
   }
   if (!hidden.has("air")) {
     const peak = aqiPeakOn(r, date);
     if (peak) {
       const [e, label] = aqiBand(peak.aqi, lang);
-      blocks.push(
-        `🫁 <b>${t(lang, "air_title")}</b>\n${e} ${t(lang, "aqi_tomorrow", { aqi: peak.aqi, h: hr(peak.time, p) })} · ${label}`,
-      );
+      key.push(`${e} <b>AQI</b> ${t(lang, "aqi_tomorrow", { aqi: peak.aqi, h: hr(peak.time, p) })} · ${label}`);
     }
   }
   if (!hidden.has("best")) {
     const b = bestOutside(r).tomorrow;
-    blocks.push(
-      `🏃 <b>${t(lang, "sec_best")}</b>\n${b ? t(lang, "best_tomorrow", { r: rangeOf(b, p) }) : t(lang, "best_none_tomorrow")}\n<i>${t(lang, "best_hint")}</i>`,
-    );
+    key.push(`🏃 <b>${t(lang, "sec_best")}</b> · ${b ? t(lang, "best_tomorrow", { r: rangeOf(b, p) }) : t(lang, "best_none_tomorrow")}`);
   }
-  if (!hidden.has("tips")) {
-    blocks.push([`💡 <b>${t(lang, "tips_title")}</b>`, ...dayTips(r, di, lang).map((x) => `• ${x}`)].join("\n"));
+  if (key.length) blocks.push(quoteBlock(key));
+
+  const more: string[] = [];
+  const uv = d.uv_index_max[di];
+  if (!hidden.has("sun") && uv != null) more.push(`🕶 ${t(lang, "uv")} <b>${uv.toFixed(0)}</b> ${uvLabel(uv, lang)}`);
+  if (!hidden.has("forecast")) {
+    for (const x of dayPeriods(r, date)) {
+      const [, e] = wmo(x.code, x.key !== "evening", lang); // evening gets the night icon (moon) when clear
+      more.push(`<b>${t(lang, `p_${x.key}`)}</b> ${e} ${Number.isNaN(x.temp) ? "–" : deg(x.temp, p)} · 💧${x.prob}%`);
+    }
   }
-  return blocks.join(`\n${DIVIDER}\n`) + "\n\n" + footer(r, p);
+  if (!hidden.has("details")) {
+    const w = d.wind_speed_10m_max?.[di];
+    if (w != null) more.push(`💨 ${t(lang, "wind_up_to", { w: speed(w, p) })}`);
+  }
+  if (!hidden.has("sun")) more.push(`🌅 ${i18n.clock(d.sunrise[di], lang, p.clock)} · 🌇 ${i18n.clock(d.sunset[di], lang, p.clock)}`);
+  if (!hidden.has("tips")) more.push(`💡 <b>${t(lang, "tips_title")}</b>`, ...dayTips(r, di, lang).map((x) => `• ${x}`));
+  if (!hidden.has("best")) more.push(`<i>🏃 ${t(lang, "best_hint")}</i>`);
+  if (!hidden.has("air") && r.aq) {
+    more.push(r.aq.station ? t(lang, "src_air_station", { name: esc(r.aq.station), km: (r.aq.km ?? 0).toFixed(0) }) : t(lang, "src_air_model"));
+  }
+  if (more.length) blocks.push(quoteBlock([`<b>${t(lang, "more_details")}</b>`, ...more], true));
+
+  return blocks.join("\n\n") + "\n\n" + shortFooter(r, p);
 }
 
 /** Seven days starting today. Weekends are marked. */
@@ -454,7 +451,8 @@ export function inlineCard(r: Report, p: Prefs): { title: string; description: s
   return {
     title: placeLabel(r.place),
     description: `${emoji} ${deg(c.temperature_2m, p)}${unitLetter(p)} · ${desc}${r.aq ? ` · AQI ${r.aq.aqi}` : ""}`,
-    text: compactMessage(r, { ...p, compact: true }, undefined, []),
+    // no greeting: the card is shared with other people
+    text: compactMessage(r, { ...p, compact: true }, undefined, [], false),
   };
 }
 

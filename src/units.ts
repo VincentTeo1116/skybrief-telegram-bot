@@ -11,7 +11,7 @@ export function defaultPrefs(lang: Lang = "en"): Prefs {
 }
 
 export function prefsOf(u: User): Prefs {
-  return { lang: u.lang, hidden: u.hidden, tempUnit: u.tempUnit, windUnit: u.windUnit, clock: u.clock, compact: u.compact };
+  return { lang: u.lang, hidden: u.hidden, tempUnit: u.tempUnit, windUnit: u.windUnit, clock: u.clock, compact: u.compact, name: u.firstName };
 }
 
 export const cToDisplay = (c: number, unit: TempUnit): number => (unit === "f" ? (c * 9) / 5 + 32 : c);

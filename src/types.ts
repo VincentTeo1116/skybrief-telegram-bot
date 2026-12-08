@@ -113,6 +113,8 @@ export interface Prefs {
   windUnit: WindUnit;
   clock: ClockMode;
   compact: boolean;
+  /** First name, for the report's greeting. Absent in shared cards and the demo. */
+  name?: string;
 }
 
 // ---- Open-Meteo payloads (only the fields we read). Times are LOCAL "YYYY-MM-DDTHH:MM".

@@ -241,12 +241,10 @@ describe("telegram payload limits", () => {
     expect(PRESET_COUNT).toBe(10);
   });
 
-  it("marks the current view in the navigation", () => {
-    const text = (view: kb.View, cb: string) =>
-      (kb.reportKeyboard(makeUser(), view) as any).inline_keyboard.flat().find((b: any) => b.callback_data === cb).text as string;
-    expect(text("tomorrow", "v:tomorrow")).toMatch(/^● /);
-    expect(text("tomorrow", "v:now")).not.toMatch(/^● /);
-    expect(text("week", "v:week")).toMatch(/^● /);
+  it("offers the other views, not the one already shown", () => {
+    const offered = (view: kb.View) => (kb.reportKeyboard(makeUser(), view) as any).inline_keyboard.flat().map((b: any) => b.callback_data as string).filter((d: string) => d.startsWith("v:"));
+    expect(offered("tomorrow")).toEqual(["v:now", "v:hourly", "v:week"]);
+    expect(offered("now")).toEqual(["v:hourly", "v:tomorrow", "v:week"]);
     expect(kb.asView("bogus")).toBe("now");
     expect(kb.asView("week")).toBe("week");
   });

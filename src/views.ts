@@ -23,7 +23,7 @@ export async function buildView(
   wx: WeatherService,
   user: User,
   view: View = "now",
-  opts: { force?: boolean; ribbon?: string; appUrl?: string | null } = {},
+  opts: { force?: boolean; appUrl?: string | null } = {},
 ): Promise<{ text: string; markup: Markup }> {
   const report = await wx.fetchReport(placeOf(user), opts.force ?? false);
   const p = prefsOf(user);
@@ -33,13 +33,13 @@ export async function buildView(
       text = hourlyMessage(report, p);
       break;
     case "tomorrow":
-      text = tomorrowMessage(report, p, opts.ribbon);
+      text = tomorrowMessage(report, p);
       break;
     case "week":
       text = weekMessage(report, p);
       break;
     default:
-      text = weatherMessage(report, p, opts.ribbon, await userWarnings(wx, user));
+      text = weatherMessage(report, p, undefined, await userWarnings(wx, user));
   }
   return { text, markup: reportKeyboard(user, view, opts.appUrl) };
 }

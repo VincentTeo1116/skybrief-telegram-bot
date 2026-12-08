@@ -294,9 +294,9 @@ describe("v2.5: a day hour by hour, home place, haze, alerts", () => {
       expect(rows(alertKeyboard(kind, "en", null))).toEqual(plain);
       const withApp = rows(alertKeyboard(kind, "en", "https://x.dev/app/"));
       expect(withApp[0]).toEqual(plain[0]);
-      expect(withApp[1]).toEqual([{ text: "📋 Full report", callback_data: "v:now" }, { text: "📱 Open dashboard", web_app: { url: "https://x.dev/app/" } }]);
+      expect(withApp[1]).toEqual([{ text: "📋 Full report", callback_data: "v:now" }, { text: "📱 Open dashboard", web_app: { url: "https://x.dev/app/" }, style: "primary" }]);
     }
-    expect(afterAlertRow("ms", "https://x.dev/app/")[1]).toEqual({ text: "📱 Buka papan pemuka", web_app: { url: "https://x.dev/app/" } });
+    expect(afterAlertRow("ms", "https://x.dev/app/")[1]).toEqual({ text: "📱 Buka papan pemuka", web_app: { url: "https://x.dev/app/" }, style: "primary" });
     expect(afterAlertRow("en")).toHaveLength(1);
   });
 });

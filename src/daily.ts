@@ -5,7 +5,6 @@
  */
 import { getAppUrl } from "./appurl";
 import { claimDaily, dailyCandidates, patchUser, type Slot } from "./db";
-import { t } from "./i18n";
 import { count } from "./stats";
 import { Telegram, TelegramError } from "./telegram";
 import type { Env, User } from "./types";
@@ -24,11 +23,10 @@ interface SlotConfig {
   last: (u: User) => string;
   lastKey: "lastSent" | "lastEvening";
   view: "now" | "tomorrow";
-  ribbonKey: string;
 }
 const SLOTS: Record<Slot, SlotConfig> = {
-  morning: { on: (u) => u.dailyOn, time: (u) => u.dailyTime, last: (u) => u.lastSent, lastKey: "lastSent", view: "now", ribbonKey: "ribbon_daily" },
-  evening: { on: (u) => u.eveningOn, time: (u) => u.eveningTime, last: (u) => u.lastEvening, lastKey: "lastEvening", view: "tomorrow", ribbonKey: "ribbon_evening" },
+  morning: { on: (u) => u.dailyOn, time: (u) => u.dailyTime, last: (u) => u.lastSent, lastKey: "lastSent", view: "now" },
+  evening: { on: (u) => u.eveningOn, time: (u) => u.eveningTime, last: (u) => u.lastEvening, lastKey: "lastEvening", view: "tomorrow" },
 };
 
 /** Today's local date if `time` has already passed there (so we don't send a late report right after a setting change), else ''. */
@@ -96,7 +94,6 @@ export async function runDaily(env: Env, now = new Date()): Promise<{ due: numbe
     try {
       const { text, markup } = await buildView(wx, u, cfg.view, {
         force: !refreshed.has(cityKey),
-        ribbon: `${slot === "morning" ? "☀️" : "🌙"} <b>${t(u.lang, cfg.ribbonKey)}</b>`,
         appUrl,
       });
       refreshed.add(cityKey);

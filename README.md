@@ -11,6 +11,7 @@ Every user has their own saved location, language, units, layout, alerts and rep
 | 🔔 **Daily report** | 08:30 by default, per user, in the **local time of that user's city** (a team spread over several timezones each gets their own morning). `/settime 07:45` to change, `/daily` to switch off. |
 | 🌙 **Evening report** | Optional: tomorrow's outlook every evening. `/evening` to switch on or off, `/evening 19:00` to set the time. |
 | 📋 **Four views** | **Today**, **Hourly** (next 12 hours), **Tomorrow** (morning / afternoon / evening, air outlook, best time, tips) and a **7-day** outlook with weekends marked. One tap to switch, one tap to refresh. |
+| ✨ **Friendly report** | Greets you by first name, opens with a one-line verdict that fits the day (umbrella, heat, haze, storm…), keeps the key facts in a quote block and folds the rest under **More details**. The wording lives in `src/headlines.ts` and is yours to edit; it is chosen by fixed rules, not generated. |
 | 🏃 **Best time outside** | "Today: 5–10 PM": the longest stretch of comfortable temperature, low UV, no rain and clean air. |
 | 📈 **Trends** | "3° warmer than yesterday" and an AQI outlook ("rising: peak ~95 around 3 PM"). |
 | 🌧 **Rain alerts** | Opt-in heads-up when rain is likely within the next 1–2 hours. |
@@ -272,6 +273,7 @@ src/
   weather.ts     Open-Meteo / WAQI / geocoding clients, caching, automatic backup source
   metno.ts       MET Norway backup adapter + sunrise/sunset calculator
   format.ts      the report layouts (today, compact, hourly, tomorrow, 7-day, alerts, inline cards)
+  headlines.ts   the greeting and the one-line verdict: wording and the rules that choose it
   units.ts       °C/°F, km/h|m/s|mph, display preferences
   i18n.ts        ALL translations (en / ms / zh) and date/time helpers: add a language here
   keyboards.ts   bottom bar, view navigation, settings pages

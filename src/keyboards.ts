@@ -29,24 +29,25 @@ export type View = "now" | "hourly" | "tomorrow" | "week";
 export const VIEWS: readonly View[] = ["now", "hourly", "tomorrow", "week"];
 export const asView = (s: string): View => (VIEWS.includes(s as View) ? (s as View) : "now");
 
-/** `appUrl` = the mini app's HTTPS address; when known, a button that opens the dashboard is added as the last row. */
+const VIEW_LABELS: Record<View, string> = { now: "b_today", hourly: "b_hourly", tomorrow: "b_tomorrow", week: "b_week" };
+
+/**
+ * The buttons under a report: the dashboard first (when its address is known), then the OTHER three views (so
+ * "Today" appears only when you are somewhere else), then refresh, city and settings.
+ */
 export function reportKeyboard(u: User, view: View = "now", appUrl?: string | null): Markup {
   const lang = u.lang;
-  const nav = (v: View, key: string) => btn(mark(v === view, t(lang, key)), `v:${v}`);
-  const daily = u.dailyOn ? t(lang, "b_daily_on", { time: u.dailyTime }) : t(lang, "b_daily_off");
   return {
     inline_keyboard: [
-      [nav("now", "b_today"), nav("hourly", "b_hourly")],
-      [nav("tomorrow", "b_tomorrow"), nav("week", "b_week")],
-      [btn(t(lang, "b_refresh"), `r:${view}`), btn(t(lang, "b_change"), "chg")],
-      [btn(t(lang, "btn_settings"), "set"), btn(daily, `daily:${view}`)],
       ...(appUrl ? [[appButton(lang, appUrl)]] : []),
+      VIEWS.filter((v) => v !== view).map((v) => btn(t(lang, VIEW_LABELS[v]), `v:${v}`)),
+      [btn(t(lang, "b_refresh"), `r:${view}`), btn(t(lang, "b_city"), "chg"), btn(t(lang, "btn_settings"), "set")],
     ],
   };
 }
 
 /** Opens the mini app inside Telegram (only valid in private chats, which is the only place the bot answers). */
-export const appButton = (lang: Lang, appUrl: string) => ({ text: t(lang, "b_app"), web_app: { url: appUrl } });
+export const appButton = (lang: Lang, appUrl: string) => ({ text: t(lang, "b_app"), web_app: { url: appUrl }, style: "primary" }); // blue (Bot API 9.4)
 
 export function appKeyboard(lang: Lang, appUrl: string): Markup {
   return { inline_keyboard: [[appButton(lang, appUrl)]] };
@@ -108,6 +109,7 @@ export function settingsView(u: User, page: SettingsPage): { text: string; marku
         text: t(lang, "settings_alerts"),
         markup: {
           inline_keyboard: [
+            [btn(u.dailyOn ? t(lang, "b_daily_on", { time: u.dailyTime }) : t(lang, "b_daily_off"), "al:daily")],
             [btn(t(lang, u.rainAlerts ? "a_rain_on" : "a_rain_off"), "al:rain")],
             AQI_ALERT_LEVELS.map((n) =>
               btn(mark(u.aqiAlert === n, n === 0 ? t(lang, "a_aqi_off") : t(lang, "a_aqi_at", { n })), `al:aqi:${n}`),

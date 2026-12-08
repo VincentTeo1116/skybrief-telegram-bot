@@ -77,7 +77,6 @@ export const T: Record<string, Row> = {
   src_weather: ["Weather: Open-Meteo", "Cuaca: Open-Meteo", "天气：Open-Meteo"],
   src_air_station: ["Air: {name} station ({km} km)", "Udara: stesen {name} ({km} km)", "空气：{name} 监测站（{km} 公里）"],
   src_air_model: ["Air: modelled estimate", "Udara: anggaran model", "空气：模型估算"],
-  ribbon_daily: ["Good morning! Here's your daily report", "Selamat pagi! Ini laporan harian anda", "早安！这是您的每日报告"],
   ribbon_saved: ["Location saved:", "Lokasi disimpan:", "位置已保存："],
   hourly_title: ["Next 12 hours", "12 jam akan datang", "未来12小时"],
   bars_note: ["Bars = chance of rain", "Bar = kebarangkalian hujan", "进度条 = 降雨概率"],
@@ -133,7 +132,8 @@ export const T: Record<string, Row> = {
   placeholder: ["Type a city name…", "Taip nama bandar…", "输入城市名称…"],
   b_refresh: ["🔄 Refresh", "🔄 Muat semula", "🔄 刷新"],
   b_hourly: ["⏱ Hourly", "⏱ Setiap jam", "⏱ 逐小时"],
-  b_change: ["📍 Change location", "📍 Tukar lokasi", "📍 更换位置"],
+  b_city: ["📍 City", "📍 Bandar", "📍 城市"],
+  more_details: ["More details", "Butiran lanjut", "更多详情"],
   b_daily_on: ["🔔 Daily {time}: ON", "🔔 Harian {time}: HIDUP", "🔔 每日 {time}：开"],
   b_daily_off: ["🔕 Daily: OFF", "🔕 Harian: MATI", "🔕 每日：关"],
   b_back: ["⬅ Back", "⬅ Kembali", "⬅ 返回"],
@@ -277,11 +277,6 @@ export const T: Record<string, Row> = {
   rain_total: [" · {mm} mm expected", " · dijangka {mm} mm", " · 预计 {mm} 毫米"],
   wind_up_to: ["Wind up to {w}", "Angin sehingga {w}", "风速最高 {w}"],
   week_rainiest: ["Rainiest day: {d} ({p}%)", "Hari paling hujan: {d} ({p}%)", "降雨最多：{d}（{p}%）"],
-  ribbon_evening: [
-    "Good evening! Here's tomorrow's outlook",
-    "Selamat petang! Ini ramalan esok",
-    "晚上好！这是明天的预报",
-  ],
   src_weather_backup: [
     "Weather: MET Norway (backup source)",
     "Cuaca: MET Norway (sumber sandaran)",
@@ -303,9 +298,9 @@ export const T: Record<string, Row> = {
     "📐 <b>单位与显示</b>\n\n选择数字和时间的显示方式。简洁模式会让报告短得多。",
   ],
   settings_alerts: [
-    "🔔 <b>Alerts &amp; reports</b>\n\n🌧 Rain alerts: a heads-up when rain is likely within the next 1–2 hours.\n😷 AQI alert: a message when air quality reaches the level you pick (101 = unhealthy for sensitive groups, 151 = unhealthy, 201 = very unhealthy).\n⚠️ Official warnings: MetMalaysia thunderstorm, heavy-rain and hot-weather warnings for your state (Malaysia only; sent right away, silently at night).\n🌙 Evening report: tomorrow's outlook every evening (change the time with /evening 19:00).\n\nAlerts are paused overnight (22:00–06:30 by default, your local time).",
-    "🔔 <b>Amaran &amp; laporan</b>\n\n🌧 Amaran hujan: pemberitahuan apabila hujan berkemungkinan dalam 1–2 jam akan datang.\n😷 Amaran AQI: mesej apabila kualiti udara mencapai tahap pilihan anda (101 = tidak sihat untuk golongan sensitif, 151 = tidak sihat, 201 = sangat tidak sihat).\n⚠️ Amaran rasmi: amaran ribut petir, hujan lebat dan cuaca panas MetMalaysia untuk negeri anda (Malaysia sahaja; dihantar serta-merta, senyap pada waktu malam).\n🌙 Laporan petang: ramalan esok setiap petang (tukar masa dengan /evening 19:00).\n\nAmaran dihentikan pada waktu malam (lalai 22:00–06:30, waktu tempatan anda).",
-    "🔔 <b>提醒与报告</b>\n\n🌧 降雨提醒：未来1–2小时可能下雨时通知您。\n😷 AQI 提醒：空气质量达到您选择的级别时通知（101 = 对敏感人群不健康，151 = 不健康，201 = 非常不健康）。\n⚠️ 官方警报：马来西亚气象局针对您所在州属的雷暴、大雨和炎热天气警报（仅限马来西亚；即时发送，夜间静音）。\n🌙 晚间报告：每晚发送明天的预报（用 /evening 19:00 修改时间）。\n\n提醒在夜间暂停（默认当地时间 22:00–06:30）。",
+    "🔔 <b>Alerts &amp; reports</b>\n\n☀️ Morning report: today's weather every morning (change the time with /settime 07:45).\n🌧 Rain alerts: a heads-up when rain is likely within the next 1–2 hours.\n😷 AQI alert: a message when air quality reaches the level you pick (101 = unhealthy for sensitive groups, 151 = unhealthy, 201 = very unhealthy).\n⚠️ Official warnings: MetMalaysia thunderstorm, heavy-rain and hot-weather warnings for your state (Malaysia only; sent right away, silently at night).\n🌙 Evening report: tomorrow's outlook every evening (change the time with /evening 19:00).\n\nAlerts are paused overnight (22:00–06:30 by default, your local time).",
+    "🔔 <b>Amaran &amp; laporan</b>\n\n☀️ Laporan pagi: cuaca hari ini setiap pagi (tukar masa dengan /settime 07:45).\n🌧 Amaran hujan: pemberitahuan apabila hujan berkemungkinan dalam 1–2 jam akan datang.\n😷 Amaran AQI: mesej apabila kualiti udara mencapai tahap pilihan anda (101 = tidak sihat untuk golongan sensitif, 151 = tidak sihat, 201 = sangat tidak sihat).\n⚠️ Amaran rasmi: amaran ribut petir, hujan lebat dan cuaca panas MetMalaysia untuk negeri anda (Malaysia sahaja; dihantar serta-merta, senyap pada waktu malam).\n🌙 Laporan petang: ramalan esok setiap petang (tukar masa dengan /evening 19:00).\n\nAmaran dihentikan pada waktu malam (lalai 22:00–06:30, waktu tempatan anda).",
+    "🔔 <b>提醒与报告</b>\n\n☀️ 早间报告：每天早上发送当天天气（用 /settime 07:45 修改时间）。\n🌧 降雨提醒：未来1–2小时可能下雨时通知您。\n😷 AQI 提醒：空气质量达到您选择的级别时通知（101 = 对敏感人群不健康，151 = 不健康，201 = 非常不健康）。\n⚠️ 官方警报：马来西亚气象局针对您所在州属的雷暴、大雨和炎热天气警报（仅限马来西亚；即时发送，夜间静音）。\n🌙 晚间报告：每晚发送明天的预报（用 /evening 19:00 修改时间）。\n\n提醒在夜间暂停（默认当地时间 22:00–06:30）。",
   ],
   m_sections: ["📋 Report sections", "📋 Bahagian laporan", "📋 报告内容"],
   m_lang: ["🌐 Language", "🌐 Bahasa", "🌐 语言"],
@@ -758,6 +753,14 @@ export function dateLong(iso: string, lang: Lang): string {
   const { mo, da } = parseLocal(iso);
   if (l === "zh") return `${mo}月${da}日 ${weekday(iso, l)}`;
   return `${weekday(iso, l)}, ${da} ${MONTHS[l][mo - 1]}`;
+}
+
+/** "Tue 3 Nov" / "Sel 3 Nov" / "11月3日 周二" */
+export function dateShort(iso: string, lang: Lang): string {
+  const l = normLang(lang);
+  const { mo, da } = parseLocal(iso);
+  if (l === "zh") return `${mo}月${da}日 ${weekday(iso, l, true)}`;
+  return `${weekday(iso, l, true)} ${da} ${MONTHS[l][mo - 1].slice(0, 3)}`;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");

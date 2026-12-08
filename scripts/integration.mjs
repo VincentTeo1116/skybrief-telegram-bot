@@ -50,6 +50,8 @@ const telegram = http.createServer((req, res) => {
 
 // ------------------------------------------------------------------ helpers
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const GREETING = /Good (morning|afternoon|evening)|早安|下午好|晚上好|Selamat (pagi|tengah hari|petang)/;
+const isTomorrow = (c) => /🌅 <b>(Tomorrow|明天|Esok)<\/b>/.test(String(c?.body?.text ?? ""));
 let passed = 0;
 const failures = [];
 function check(name, ok, detail = "") {
@@ -198,19 +200,20 @@ try {
   const msgs = sentTo(n, ADMIN);
   const report = msgs[1];
   check("welcome + report arrive, with the bottom keyboard", text(msgs[0]).includes("SkyBrief") && !!msgs[0].body.reply_markup?.keyboard);
-  check("report has weather, air, rain, tips", ["Kuala Lumpur", "Humidity", "Air quality", "Rain outlook", "Tips"].every((s) => text(report).includes(s)), text(report).slice(0, 200));
+  check("report has weather, air, rain, tips", ["Kuala Lumpur", "Humidity", "AQI", "No rain expected", "Tips"].every((s) => text(report).includes(s)), text(report).slice(0, 200));
+  check("report greets by first name and opens with a verdict, with quote blocks and no divider lines", /Good (morning|afternoon|evening), Boss!/.test(text(report)) && text(report).includes("<blockquote>") && text(report).includes("<blockquote expandable>") && !text(report).includes("┈"), text(report).slice(0, 300));
   check("report has the NEW 'Best time outside' section", text(report).includes("Best time outside") && text(report).includes("comfortable temperature"));
   check("report compares with yesterday (📈 3° warmer)", text(report).includes("📈 3° warmer than yesterday"));
   check("report shows the AQI outlook (rising to ~92)", /Rising: peak ~92 around/.test(text(report)), text(report).split("\n").filter((l) => l.includes("AQI") || l.includes("Rising")).join(" | "));
-  check("navigation: Today / Hourly / Tomorrow / 7-day + Refresh + Settings", ["v:now", "v:hourly", "v:tomorrow", "v:week", "r:now", "set", "chg", "daily:now"].every((d) => btn(report, d)));
-  check("current view (Today) is marked", btn(report, "v:now").text.startsWith("● "));
+  check("navigation: the other three views + Refresh + City + Settings", ["v:hourly", "v:tomorrow", "v:week", "r:now", "set", "chg"].every((d) => btn(report, d)));
+  check("three rows of buttons; 'Today' is not offered on the Today view", report.body.reply_markup.inline_keyboard.length === 3 && !btn(report, "v:now"));
   check("admin gets the full command menu incl. admin commands", since(n).some((c) => c.method === "setMyCommands" && ["allow", "tomorrow", "evening"].every((x) => JSON.stringify(c.body.commands).includes(x))));
 
   // =========================================================== 2b. mini app entry points
   console.log("\nMini app: the ways in from the chat");
   const appBtn = buttons(report).find((b) => b.web_app);
   check("report has an 'Open dashboard' button that opens the mini app", appBtn?.web_app.url === "https://skybrief.test/app/" && appBtn.text.includes("Open dashboard"), JSON.stringify(appBtn));
-  check("the mini app button is the last row (nothing else moved)", report.body.reply_markup.inline_keyboard.at(-1)[0] === appBtn);
+  check("the mini app button is the first row, and blue", report.body.reply_markup.inline_keyboard[0][0] === appBtn && appBtn.style === "primary");
   n = mark();
   await say(ADMIN, "/app");
   const appMsg = await waitFor(() => sentTo(n, ADMIN, (c) => buttons(c).some((b) => b.web_app))[0]);
@@ -234,7 +237,7 @@ try {
   const tm = await waitFor(() => edits(n)[0]);
   check("Tomorrow view: forecast, parts of the day, best time, tips", !!tm && ["Tomorrow", "Morning", "Afternoon", "Evening", "Rain chance", "Best time outside", "Tips"].every((s) => text(tm).includes(s)), text(tm ?? {}).slice(0, 300));
   check("Tomorrow view: air-quality peak (model)", !!tm && /Expected peak ~\d+ around/.test(text(tm)));
-  check("Tomorrow view: the Tomorrow button is marked", !!tm && btn(tm, "v:tomorrow").text.startsWith("● ") && !btn(tm, "v:now").text.startsWith("● "));
+  check("Tomorrow view offers Today and not itself", !!tm && !!btn(tm, "v:now") && !btn(tm, "v:tomorrow"));
   n = mark();
   await tap(ADMIN, "v:week");
   const wk = await waitFor(() => edits(n)[0]);
@@ -294,7 +297,7 @@ try {
   n = mark();
   await tap(ADMIN, "v:now");
   const slim = await waitFor(() => edits(n)[0]);
-  check("report hides Air quality and Best time, keeps the rest", !!slim && !text(slim).includes("Air quality") && !text(slim).includes("Best time outside") && text(slim).includes("Humidity"));
+  check("report hides Air quality and Best time, keeps the rest", !!slim && !text(slim).includes("AQI") && !text(slim).includes("Best time outside") && text(slim).includes("Humidity"));
   await tap(ADMIN, "set:sec");
   await tap(ADMIN, "tg:air");
   await tap(ADMIN, "tg:best");
@@ -352,7 +355,7 @@ try {
   n = mark();
   await tap(ADMIN, "v:now");
   const zhReport = await waitFor(() => edits(n)[0]);
-  check("report fully Chinese: wind, humidity, air, outlook, best time, trend, place", !!zhReport && ["湿度", "风力", "空气质量", "将上升", "户外最佳时段", "比昨天热 3°", "乔治市"].every((s) => text(zhReport).includes(s)), text(zhReport ?? {}).slice(0, 300));
+  check("report fully Chinese: wind, humidity, air, outlook, best time, trend, place", !!zhReport && ["湿度", "风力", "AQI", "将上升", "户外最佳时段", "比昨天热 3°", "乔治市", "更多详情"].every((s) => text(zhReport).includes(s)), text(zhReport ?? {}).slice(0, 300));
   n = mark();
   await tap(ADMIN, "v:tomorrow");
   const zhTomorrow = await waitFor(() => edits(n)[0]);
@@ -670,7 +673,7 @@ try {
   await tap(ALICE, "r:now");
   const bk = await waitFor(() => edits(n)[0]);
   check("Open-Meteo down → the report still arrives from the backup source (MET Norway)", !!bk && text(bk).includes("Weather: MET Norway (backup source)") && text(bk).includes("Kuala Lumpur"), text(bk ?? {}).slice(-200));
-  check("backup report is complete (humidity, rain, forecast, tips, no 'undefined')", !!bk && ["Humidity", "Rain outlook", "Next days", "Tips"].every((s) => text(bk).includes(s)) && !/undefined|NaN|null/.test(text(bk)));
+  check("backup report is complete (humidity, rain, forecast, tips, no 'undefined')", !!bk && ["Humidity", "▲", "Next days", "Tips"].every((s) => text(bk).includes(s)) && !/undefined|NaN|null/.test(text(bk)));
   check("backup report has no 'yesterday' comparison (the source has no yesterday)", !!bk && !text(bk).includes("than yesterday"));
   n = mark();
   await tap(ALICE, "v:tomorrow");
@@ -817,26 +820,26 @@ try {
   n = mark();
   await trigger();
   await sleep(1500);
-  check("nothing is sent before the chosen time (for any of them)", !since(n).some((c) => /Good morning|早安|Good evening/.test(text(c))));
+  check("nothing is sent before the chosen time (for any of them)", !since(n).some((c) => GREETING.test(text(c))));
   await sleep(waitMs);
   n = mark();
   check("cron trigger accepted", (await trigger()) === 200);
-  const adminDaily = await waitFor(() => sentTo(n, ADMIN, (c) => text(c).includes("早安"))[0], 40000);
-  const aliceMorning = await waitFor(() => sentTo(n, ALICE, (c) => text(c).includes("Good morning"))[0], 40000);
-  const aliceEvening = await waitFor(() => sentTo(n, ALICE, (c) => text(c).includes("Good evening"))[0], 40000);
-  const tokyoDaily = await waitFor(() => sentTo(n, TOKYO_USER, (c) => text(c).includes("Good morning"))[0], 40000);
+  const adminDaily = await waitFor(() => sentTo(n, ADMIN, (c) => /早安|下午好|晚上好/.test(text(c)))[0], 40000);
+  const aliceMorning = await waitFor(() => sentTo(n, ALICE, (c) => GREETING.test(text(c)) && !isTomorrow(c))[0], 40000);
+  const aliceEvening = await waitFor(() => sentTo(n, ALICE, (c) => GREETING.test(text(c)) && isTomorrow(c))[0], 40000);
+  const tokyoDaily = await waitFor(() => sentTo(n, TOKYO_USER, (c) => GREETING.test(text(c)))[0], 40000);
   check("the admin gets her morning report in Chinese", !!adminDaily);
   check("Alice gets her morning report in English, same minute", !!aliceMorning && text(aliceMorning).includes("Humidity"));
-  check("…and the EVENING report: tomorrow's outlook", !!aliceEvening && text(aliceEvening).includes("🌙") && text(aliceEvening).includes("Tomorrow") && text(aliceEvening).includes("Morning") && !!btn(aliceEvening, "v:tomorrow")?.text.startsWith("● "), text(aliceEvening ?? {}).slice(0, 200));
+  check("…and the EVENING report: tomorrow's outlook", !!aliceEvening && isTomorrow(aliceEvening) && text(aliceEvening).includes("Morning") && !!btn(aliceEvening, "r:tomorrow"), text(aliceEvening ?? {}).slice(0, 200));
   check("the Tokyo user gets hers at HER local time (an hour later on the clock, same instant)", !!tokyoDaily && text(tokyoDaily).includes("Tokyo"));
   await sleep(2500);
-  const sent = since(n).filter((c) => c.method === "sendMessage" && c.body.chat_id !== GHOST && /Good morning|早安|Good evening/.test(text(c))).length;
+  const sent = since(n).filter((c) => c.method === "sendMessage" && c.body.chat_id !== GHOST && GREETING.test(text(c))).length;
   check("exactly 4 reports went out (admin, Alice ×2, Tokyo)", sent === 4, `sent ${sent}`);
   const attempts777 = since(n).filter((c) => c.body.chat_id === GHOST).length;
   n = mark();
   await trigger();
   await sleep(4000);
-  check("running the cron again sends no duplicates", !since(n).some((c) => /Good morning|早安|Good evening/.test(text(c))));
+  check("running the cron again sends no duplicates", !since(n).some((c) => GREETING.test(text(c))));
   check("a user who blocked the bot is switched off, not retried forever", since(n).filter((c) => c.body.chat_id === GHOST).length === 0 && attempts777 >= 1);
 
   // =========================================================== 14. hygiene

@@ -27,7 +27,7 @@ describe("today's report (English, metric)", () => {
     const text = full();
     for (const s of [
       "Kuala Lumpur, Malaysia",
-      "Tuesday, 3 November",
+      "Tue 3 Nov",
       "28°C",
       "78%",
       "12 km/h NE",
@@ -120,8 +120,7 @@ describe("air-quality outlook and best time outside", () => {
 
   it("recommends the best time to go outside", () => {
     const text = full();
-    expect(text).toContain("🏃 <b>Best time outside</b>");
-    expect(text).toContain("Today: 5–10 PM");
+    expect(text).toContain("🏃 <b>Best time outside</b> · Today: 5–10 PM");
     expect(text).toContain("comfortable temperature, low UV, dry, clean air");
     expect(text).not.toContain("Tomorrow: ");
   });
@@ -207,7 +206,7 @@ describe("compact mode", () => {
 });
 
 describe("hidden sections", () => {
-  const markers: Record<string, string> = { air: "Air quality", rain: "Rain outlook", best: "Best time outside", forecast: "Next days", tips: "Tips", details: "Humidity", sun: "🌅" };
+  const markers: Record<string, string> = { air: "AQI", rain: "Rain likely", best: "Best time outside", forecast: "Next days", tips: "Tips", details: "Humidity", sun: "🌅" };
 
   it("hides each section on its own but always keeps the header and footer", () => {
     const base = full("en", {}, makeReport(MODEL_AQ, { prob: 80 }));
@@ -231,10 +230,10 @@ describe("hidden sections", () => {
 describe("languages", () => {
   it("renders Chinese and Malay with no English leftovers in the labels", () => {
     const zh = full("zh", {}, makeReport(MODEL_AQ, { prob: 80 }));
-    for (const s of ["11月3日 星期二", "湿度", "空气质量", "记得带伞", "东北", "局部多云", "07:01", "户外最佳时段"]) expect(zh, s).toContain(s);
+    for (const s of ["11月3日 周二", "湿度", "AQI 62", "记得带伞", "东北", "局部多云", "07:01", "户外最佳时段"]) expect(zh, s).toContain(s);
     expect(zh).not.toContain("Humidity");
     const ms = full("ms", {}, makeReport(MODEL_AQ, { prob: 80 }));
-    for (const s of ["Selasa, 3 November", "Kelembapan", "Bawa payung", "Sederhana", "Separa mendung", "Rab", "Waktu terbaik di luar"]) expect(ms, s).toContain(s);
+    for (const s of ["Sel 3 Nov", "Kelembapan", "Bawa payung", "Sederhana", "Separa mendung", "Rab", "Waktu terbaik di luar"]) expect(ms, s).toContain(s);
     expect(ms).not.toContain("Humidity");
   });
 
@@ -263,7 +262,7 @@ describe("tomorrow view", () => {
     const text = msg();
     for (const s of [
       "🌅 <b>Tomorrow</b>",
-      "Wednesday, 4 November",
+      "Wed 4 Nov",
       "Kuala Lumpur, Malaysia",
       "25°–33°C",
       "Partly cloudy",
@@ -307,11 +306,11 @@ describe("tomorrow view", () => {
     expect(msg({ hidden: new Set(["tips"]) })).not.toContain("💡");
     expect(msg({ hidden: new Set(["sun"]) })).not.toContain("🌅 7:01");
     const zh = tomorrowMessage(makeReport(MODEL_AQ), P("zh"));
-    for (const s of ["明天", "11月4日 星期三", "上午", "下午", "傍晚"]) expect(zh, s).toContain(s);
+    for (const s of ["明天", "11月4日 周三", "上午", "下午", "傍晚"]) expect(zh, s).toContain(s);
   });
 
-  it("can carry a ribbon (the evening report)", () => {
-    expect(tomorrowMessage(makeReport(MODEL_AQ), P(), "🌙 <b>Good evening!</b>")).toMatch(/^🌙 <b>Good evening!<\/b>\n\n🌅/);
+  it("opens with a greeting (this is also the evening report)", () => {
+    expect(tomorrowMessage(makeReport(MODEL_AQ), P())).toMatch(/^☀️ <b>Good morning!<\/b>\n🌅 <b>Tomorrow<\/b>/);
   });
 
   it("degrades safely when tomorrow isn't in the data", () => {

@@ -380,6 +380,7 @@ async function onCallback(c: Ctx, q: TgCallback): Promise<void> {
       if (kind === "rain") patch = settingsPatch(user, { rainAlerts: !user.rainAlerts });
       else if (kind === "aqi" && (AQI_ALERT_LEVELS as readonly number[]).includes(Number(val))) patch = settingsPatch(user, { aqiAlert: Number(val) });
       else if (kind === "warn") patch = settingsPatch(user, { warningsOn: !user.warningsOn });
+      else if (kind === "daily") patch = settingsPatch(user, { dailyOn: !user.dailyOn });
       else if (kind === "eve") patch = settingsPatch(user, { eveningOn: !user.eveningOn });
       await showPage(Object.keys(patch).length ? await patchUser(c.env.DB, chatId, patch) : user, "alerts");
     } else if (data.startsWith("mute:")) {
@@ -405,6 +406,7 @@ async function onCallback(c: Ctx, q: TgCallback): Promise<void> {
       if (!place) return void (await edit(c, q, t(lang, "list_expired"), undefined, lang));
       await switchTo(place);
     } else if (data.startsWith("daily:")) {
+      // no longer offered under reports (it lives in Settings now), but reports already in people's chats still have it
       const view = kb.asView(data.slice(6));
       const u = await patchUser(c.env.DB, chatId, settingsPatch(user, { dailyOn: !user.dailyOn }));
       await c.tg.editReplyMarkup(chatId, msg.message_id, kb.reportKeyboard(u, view, c.appUrl));

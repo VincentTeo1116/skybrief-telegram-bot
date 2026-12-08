@@ -136,6 +136,16 @@ Test changes worth knowing: the "app shell + dashboard under 140 KB" check was s
 
 See `docs/SECURITY-ASSESSMENT.md`: 19 automated attack tests and a design review. Three weaknesses were found by the tests and fixed (a non-language accepted as a language, missing HSTS and `nosniff`, bodies read before the size check), plus two by review (the `/setup` key, secret comparison). Two Medium items need owner action (rotate the webhook secret behind a separate setup key; add rate limiting in Cloudflare).
 
+## Report redesign (8 Dec 2026)
+
+Style chosen by the owner from mock-ups: headline and quote blocks, friendly tone with first name, three rows of buttons with a blue dashboard button.
+
+Shortened the same day at the owner's request: only the verdict, temperature, rain, air and best time are visible; high/low, next days, UV, details and tips are folded.
+
+`npm test` 351 passed; `npm run test:integration` 179 passed; `npm run test:e2e` 130 passed (run before the shortening, which does not change the dashboard's code). New: `test/report-style.test.ts` (greeting, headline rules, valid Telegram HTML across 6 situations × 3 languages × layouts, button rows). One mutation check: letting the cheerful line appear under an official warning made its test fail; restored.
+
+**Not verified:** how the new report looks in a real Telegram app (the collapsed quote and the blue button especially), and the Malay and Chinese headline wording has not been reviewed by a native speaker.
+
 ## Not verified
 
 * **Inside a real Telegram client.** The page was driven with a stand-in for Telegram's script. Real `initData`, the back

@@ -51,8 +51,10 @@ describe("today's report (English, metric)", () => {
   });
 
   it("describes rain correctly", () => {
-    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 5 }), P())).toContain("No rain expected");
-    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 80 }), P())).toContain("Rain likely");
+    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 5 }), P())).toContain("Rain unlikely");
+    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 95 }), P())).toContain("Rain likely");
+    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 80 }), P())).toContain("Showers possible");
+    expect(weatherMessage(makeReport(MODEL_AQ, { prob: 80 }), P())).not.toContain("Rain likely");
     expect(weatherMessage(makeReport(MODEL_AQ, { prob: 80, code: 63, precip: 1.2 }), P())).toContain("Raining now");
     expect(weatherMessage(makeReport(MODEL_AQ, { prob: 80 }), P()).toLowerCase()).toContain("umbrella");
   });
@@ -172,8 +174,8 @@ describe("display preferences", () => {
 
 describe("compact mode", () => {
   it("is much shorter but keeps the essentials", () => {
-    const compact = full("en", { compact: true }, makeReport(MODEL_AQ, { prob: 80 }));
-    const regular = full("en", {}, makeReport(MODEL_AQ, { prob: 80 }));
+    const compact = full("en", { compact: true }, makeReport(MODEL_AQ, { prob: 95 }));
+    const regular = full("en", {}, makeReport(MODEL_AQ, { prob: 95 }));
     expect(compact.length).toBeLessThan(regular.length / 2);
     for (const s of ["Kuala Lumpur, Malaysia", "28°C", "Partly cloudy", "💧 78%", "AQI 62", "Rain likely", "umbrella", "🕒 8:15 AM"]) {
       expect(compact, s).toContain(s);
@@ -209,10 +211,10 @@ describe("hidden sections", () => {
   const markers: Record<string, string> = { air: "AQI", rain: "Rain likely", best: "Best time outside", forecast: "Next days", tips: "Tips", details: "Humidity", sun: "🌅" };
 
   it("hides each section on its own but always keeps the header and footer", () => {
-    const base = full("en", {}, makeReport(MODEL_AQ, { prob: 80 }));
+    const base = full("en", {}, makeReport(MODEL_AQ, { prob: 95 }));
     for (const s of SECTIONS) {
       expect(base, s).toContain(markers[s]);
-      const text = weatherMessage(makeReport(MODEL_AQ, { prob: 80 }), P("en", { hidden: new Set([s]) }));
+      const text = weatherMessage(makeReport(MODEL_AQ, { prob: 95 }), P("en", { hidden: new Set([s]) }));
       expect(text, s).not.toContain(markers[s]);
       expect(text).toContain("28°C");
       expect(text).toContain("Observed");
@@ -266,7 +268,7 @@ describe("tomorrow view", () => {
       "Kuala Lumpur, Malaysia",
       "25°–33°C",
       "Partly cloudy",
-      "Rain chance 10%",
+      "Rain unlikely",
       "Wind up to 18 km/h",
       "7:01 AM",
       "UV <b>9</b> Very high",
@@ -366,9 +368,9 @@ describe("alert and inline messages", () => {
     const a = rainAlert(r)!;
     const text = rainAlertMessage(r, P(), a);
     expect(text).toContain("<b>Rain alert</b> · Kuala Lumpur, Malaysia");
-    expect(text).toContain("Rain likely around 9 AM (85%)");
-    expect(rainAlertMessage(r, P("zh"), a)).toContain("09:00 前后可能下雨（85%）");
-    expect(rainAlertMessage(r, P("ms"), a)).toContain("Hujan berkemungkinan sekitar 9 AM (85%)");
+    expect(text).toContain("Rain likely around 9 AM.");
+    expect(rainAlertMessage(r, P("zh"), a)).toContain("09:00 前后很可能下雨。");
+    expect(rainAlertMessage(r, P("ms"), a)).toContain("Hujan berkemungkinan sekitar 9 AM.");
     expect(rainAlertMessage(r, P("en", { clock: "24" }), a)).toContain("around 09:00");
   });
 

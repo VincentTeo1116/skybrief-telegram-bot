@@ -24,6 +24,19 @@ export const COMFORT = {
 
 export const pct = (v: number | null | undefined): number => (v == null ? 0 : Math.round(v));
 
+/**
+ * How to read the forecast's rain percentage. The raw numbers run far too high for Malaysia: against airport
+ * observations (Subang, KLIA, Penang, Johor Bahru, 8 Sep - 6 Dec 2026) a forecast of 60-80% was followed by rain
+ * about 25% of the time, 80-100% about 42%, and under 40% almost never (1-5%). An airport is one point, so the real
+ * figures are likely somewhat higher, but not by enough to call 60% "likely".
+ * Details and limits: docs/RAIN-ACCURACY.md.
+ */
+export const RAIN_LIKELY = 90;
+/** From here up to RAIN_LIKELY: "showers possible". Below it, no rain warning. */
+export const RAIN_POSSIBLE = 50;
+export type RainChance = "likely" | "possible" | "unlikely";
+export const rainChance = (prob: number): RainChance => (prob >= RAIN_LIKELY ? "likely" : prob >= RAIN_POSSIBLE ? "possible" : "unlikely");
+
 // ---------------------------------------------------------------- time helpers
 function toMs(iso: string): number {
   const [d, t = "00:00"] = iso.split("T");
@@ -93,7 +106,7 @@ export function rainAlert(r: Report): { time: string; prob: number; mm: number }
   if (isRainingNow(r)) return null;
   const hit = nextHours(r, 3)
     .slice(1)
-    .find((x) => x.prob >= 60);
+    .find((x) => x.prob >= RAIN_LIKELY); // an alert interrupts people, so only at the top level
   return hit ? { time: hit.time, prob: hit.prob, mm: hit.precip } : null;
 }
 

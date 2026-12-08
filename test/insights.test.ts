@@ -219,8 +219,8 @@ describe("trend versus yesterday", () => {
 
 describe("rain alert detection", () => {
   it("fires when rain is likely within the next two hours", () => {
-    expect(rainAlert(makeReport(null, { rainAt: 1 }))).toEqual({ time: "2026-11-03T09:00", prob: 85, mm: 1.5 });
-    expect(rainAlert(makeReport(null, { rainAt: 2 }))).toEqual({ time: "2026-11-03T10:00", prob: 85, mm: 1.5 });
+    expect(rainAlert(makeReport(null, { rainAt: 1 }))).toEqual({ time: "2026-11-03T09:00", prob: 95, mm: 1.5 });
+    expect(rainAlert(makeReport(null, { rainAt: 2 }))).toEqual({ time: "2026-11-03T10:00", prob: 95, mm: 1.5 });
   });
 
   it("ignores rain that is further away, and dry days", () => {
@@ -233,12 +233,12 @@ describe("rain alert detection", () => {
     expect(rainAlert(makeReport(null, { rainAt: 1, code: 63 }))).toBeNull();
   });
 
-  it("uses a 60% threshold", () => {
+  it("only interrupts people at the 'likely' level (90%)", () => {
     const r = makeReport(null);
-    r.wx.hourly.precipitation_probability[NOW_INDEX + 1] = 59;
+    r.wx.hourly.precipitation_probability[NOW_INDEX + 1] = 89;
     expect(rainAlert(r)).toBeNull();
-    r.wx.hourly.precipitation_probability[NOW_INDEX + 1] = 60;
-    expect(rainAlert(r)).toMatchObject({ prob: 60 });
+    r.wx.hourly.precipitation_probability[NOW_INDEX + 1] = 90;
+    expect(rainAlert(r)).toMatchObject({ prob: 90 });
   });
 });
 
@@ -255,7 +255,7 @@ describe("morning / afternoon / evening summary", () => {
 
   it("shows the wettest hour's weather when rain is likely", () => {
     const [, , evening] = dayPeriods(makeReport(null, { rainAt: 34, rainFor: 2 }), "2026-11-04");
-    expect(evening.prob).toBe(85);
+    expect(evening.prob).toBe(95);
     expect(evening.code).toBe(63);
   });
 

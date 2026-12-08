@@ -140,13 +140,15 @@ describe("buildDashboard: the same numbers and words as the chat report", () => 
     expect(d.hourly[1].label).toBe("9 AM");
     expect(d.hourly[12]).toMatchObject({ label: "8 PM", icon: "partly-night" }); // night icon after dark
     expect(hourlyMessage(report, P())).toContain("29°"); // same first value as the chat's hourly view
-    expect(d.rain).toEqual({ level: "none", text: "No rain expected in the next 6 hours" });
+    expect(d.rain).toEqual({ level: "none", text: "Rain unlikely in the next 6 hours" });
   });
 
   it("rain outlook levels", () => {
-    expect(buildDashboard(makeReport(null, { rainAt: 2 }), P()).rain).toEqual({ level: "likely", text: "Rain likely around 10 AM (85%)" });
-    expect(buildDashboard(makeReport(null, { prob: 40 }), P()).rain.level).toBe("chance");
-    expect(buildDashboard(makeReport(null, { precip: 1.2, code: 63, prob: 70 }), P()).rain).toEqual({ level: "now", text: "Raining now · chance stays up to 70% over the next 6h" });
+    expect(buildDashboard(makeReport(null, { rainAt: 2 }), P()).rain).toEqual({ level: "likely", text: "Rain likely around 10 AM" });
+    expect(buildDashboard(makeReport(null, { prob: 89 }), P()).rain).toEqual({ level: "chance", text: "Showers possible around 9 AM: keep an umbrella" });
+    expect(buildDashboard(makeReport(null, { prob: 90 }), P()).rain.level).toBe("likely");
+    expect(buildDashboard(makeReport(null, { prob: 49 }), P()).rain.level).toBe("none");
+    expect(buildDashboard(makeReport(null, { precip: 1.2, code: 63, prob: 70 }), P()).rain).toEqual({ level: "now", text: "Raining now · more showers possible over the next 6h" });
   });
 
   it("air quality: model reading, with the outlook (FR-4)", () => {

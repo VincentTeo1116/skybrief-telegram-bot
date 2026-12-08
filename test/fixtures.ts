@@ -19,7 +19,7 @@ export interface ForecastOpts {
   gusts?: number;
   yesterdayMax?: number;
   todayMax?: number;
-  /** Hours from "now" at which a rain spell starts (probability 85, 1.5 mm) and how long it lasts. */
+  /** Hours from "now" at which a rain spell starts (probability 95, 1.5 mm) and how long it lasts. */
   rainAt?: number;
   rainFor?: number;
 }
@@ -55,7 +55,7 @@ export function makeForecast(o: ForecastOpts = {}): Forecast {
       time: hours,
       temperature_2m: hours.map((_, i) => 26 + 6 * sinDay(hourOf(i))),
       apparent_temperature: hours.map((_, i) => 30 + 6 * sinDay(hourOf(i))),
-      precipitation_probability: hours.map((_, i) => (raining(i) ? 85 : prob)),
+      precipitation_probability: hours.map((_, i) => (raining(i) ? 95 : prob)),
       precipitation: hours.map((_, i) => (raining(i) ? 1.5 : 0)),
       weather_code: hours.map((_, i) => (raining(i) ? 63 : code)),
       uv_index: hours.map((_, i) => uv * sinDay(hourOf(i)) ** 2),

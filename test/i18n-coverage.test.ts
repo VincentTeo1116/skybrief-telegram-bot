@@ -21,6 +21,7 @@ const composed = [
   ...["weather", "hourly", "tomorrow", "week", "app", "warnings", "city", "daily", "settime", "evening", "settings", "help"].map((c) => `cmd_${c}`),
   ...["rising", "falling", "steady"].map((k) => `aqi_${k}`),
   ...["morning", "afternoon", "evening"].map((k) => `p_${k}`),
+  ...["likely", "possible", "unlikely"].map((k) => `rain_day_${k}`),
 ];
 
 describe("translation coverage", () => {

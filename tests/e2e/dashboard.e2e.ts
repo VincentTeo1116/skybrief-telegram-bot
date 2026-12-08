@@ -93,7 +93,7 @@ test("FR-2..8 an approved user sees their weather, air quality, forecast and war
   await expect(page.locator("#warnings")).toContainText("MetMalaysia");
 
   // FR-5 hourly
-  await expect(page.locator("#rainline")).toHaveText("No rain expected in the next 6 hours");
+  await expect(page.locator("#rainline")).toHaveText("Rain unlikely in the next 6 hours");
   await expect(page.locator("#hours .hour")).toHaveCount(24);
   await expect(page.locator("#hours .hour").first()).toContainText("Now");
 

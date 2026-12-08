@@ -5,7 +5,7 @@
  * a few wordings and the calendar date picks one, so the report doesn't read the same every morning.
  * Edit the wording freely. Rows are [English, Bahasa Melayu, 中文]; {h} is a time, {n} a first name.
  */
-import { STORM_CODES, aqiPeakOn, dailyIndex, hoursBetween, isRainingNow, nextHours, pct } from "./insights";
+import { RAIN_LIKELY, RAIN_POSSIBLE, STORM_CODES, aqiPeakOn, dailyIndex, hoursBetween, isRainingNow, nextHours, pct } from "./insights";
 import type { Lang, Report } from "./types";
 
 type Row = [string, string, string];
@@ -57,7 +57,7 @@ export const TODAY_LINES: Record<Mood, Row[]> = {
   chance: [
     ["🌦 A shower is possible around {h}. An umbrella wouldn't hurt.", "🌦 Mungkin hujan renyai sekitar {h}. Bawa payung pun elok.", "🌦 {h} 前后或有阵雨，带把伞更安心。"],
     ["🌦 Skies may turn around {h}. Keep an umbrella handy.", "🌦 Cuaca mungkin berubah sekitar {h}. Sediakan payung.", "🌦 {h} 前后天色可能转变，备好雨伞。"],
-    ["🌂 Small chance of rain around {h}.", "🌂 Ada sedikit peluang hujan sekitar {h}.", "🌂 {h} 前后有少许降雨可能。"],
+    ["🌂 Showers possible around {h}. Keep an umbrella.", "🌂 Mungkin hujan sekitar {h}. Sediakan payung.", "🌂 {h} 前后可能有阵雨，带把伞吧。"],
   ],
   warned: [
     ["⚠️ Check the official warning above before you head out.", "⚠️ Semak amaran rasmi di atas sebelum keluar.", "⚠️ 出门前请先查看上面的官方警报。"],
@@ -100,7 +100,7 @@ export const TOMORROW_LINES: Record<Exclude<Mood, "raining" | "warned">, Row[]> 
   ],
   chance: [
     ["🌦 Showers are possible tomorrow.", "🌦 Esok mungkin ada hujan renyai.", "🌦 明天可能有阵雨。"],
-    ["🌂 Some chance of rain tomorrow.", "🌂 Ada peluang hujan esok.", "🌂 明天有一定降雨可能。"],
+    ["🌂 Keep an umbrella handy tomorrow.", "🌂 Sediakan payung untuk esok.", "🌂 明天记得备把伞。"],
   ],
   nice: [
     ["😊 Tomorrow looks comfortable. Rest well!", "😊 Esok nampak selesa. Rehat secukupnya!", "😊 明天天气舒适，今晚好好休息！"],
@@ -147,13 +147,14 @@ export function todayMood(r: Report, warned: boolean): { mood: Mood; at: string 
 
   if ((c.weather_code != null && STORM_CODES.has(c.weather_code)) || rows.some((x) => x.code != null && STORM_CODES.has(x.code))) return { mood: "storm", at: null };
   if (isRainingNow(r)) return { mood: "raining", at: null };
-  if (peak && peak.prob >= 60) return { mood: "rain", at: peak.time };
+  if (peak && peak.prob >= RAIN_LIKELY) return { mood: "rain", at: peak.time };
   if (aqi > 150) return { mood: "airBad", at: null };
   if (feels != null && feels >= 38) return { mood: "heat", at: null };
   if (aqi > 100) return { mood: "airSensitive", at: null };
+  // "showers possible" comes before the sun and heat lines: strong UV is nearly every day here, an umbrella is a choice
+  if (peak && peak.prob >= RAIN_POSSIBLE) return { mood: "chance", at: peak.time };
   if (uv >= 8 && hour < 15) return { mood: "uv", at: null };
   if (feels != null && feels >= 34) return { mood: "hot", at: null };
-  if (peak && peak.prob >= 30) return { mood: "chance", at: peak.time };
   return { mood: warned ? "warned" : "nice", at: null }; // never "enjoy your day" under an official warning
 }
 
@@ -172,13 +173,13 @@ export function tomorrowMood(r: Report, di: number): keyof typeof TOMORROW_LINES
   const uv = d.uv_index_max[di] ?? 0;
 
   if (code != null && STORM_CODES.has(code)) return "storm";
-  if (prob >= 60) return "rain";
+  if (prob >= RAIN_LIKELY) return "rain";
   if (aqi > 150) return "airBad";
   if (feels != null && feels >= 38) return "heat";
   if (aqi > 100) return "airSensitive";
+  if (prob >= RAIN_POSSIBLE) return "chance";
   if (uv >= 8) return "uv";
   if (feels != null && feels >= 34) return "hot";
-  if (prob >= 30) return "chance";
   return "nice";
 }
 

@@ -16,7 +16,7 @@
  */
 import { getUser, patchUser, placeOf } from "./db";
 import { DEMO_SCENES, demoReport, isDemoScene } from "./demo";
-import { aqiBand, aqiLevel, airOutlookInfo, bestLines, dayTips, rainSummary, sourceText, tips, trendInfo, uvLabel, wInstruction, wLabel, wText, wTitle, type RainLevel } from "./format";
+import { aqiBand, aqiLevel, airOutlookInfo, bestLines, dayRainText, dayTips, rainSummary, sourceText, tips, trendInfo, uvLabel, wInstruction, wLabel, wText, wTitle, type RainLevel } from "./format";
 import { announceLanguage } from "./handlers";
 import * as i18n from "./i18n";
 import { T, t } from "./i18n";
@@ -345,7 +345,7 @@ function dayDetail(r: Report, p: Prefs, i: number, isToday: boolean): DayDetail 
       prob: x.prob,
     })),
     hours: isToday ? [] : dayHours(r, p, date),
-    rain: t(lang, "rain_chance_day", { p: pct(d.precipitation_probability_max[i]) }) + (mm != null && mm >= 1 ? t(lang, "rain_total", { mm: mm.toFixed(0) }) : ""),
+    rain: dayRainText(pct(d.precipitation_probability_max[i]), lang) + (mm != null && mm >= 1 ? t(lang, "rain_total", { mm: mm.toFixed(0) }) : ""),
     wind: w != null ? t(lang, "wind_up_to", { w: speed(w, p) }) : null,
     uv: uv != null ? t(lang, "app_day_uv", { n: uv.toFixed(0), l: uvLabel(uv, lang) }) : null,
     sun: d.sunrise[i] && d.sunset[i] ? t(lang, "app_day_sun", { a: clock(d.sunrise[i]), b: clock(d.sunset[i]) }) : null,

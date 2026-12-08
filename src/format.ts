@@ -7,6 +7,8 @@ import * as i18n from "./i18n";
 import { t } from "./i18n";
 import {
   RAIN_CODES,
+  RAIN_LIKELY,
+  RAIN_POSSIBLE,
   STORM_CODES,
   aqiOutlook,
   aqiPeakOn,
@@ -16,6 +18,7 @@ import {
   isRainingNow,
   nextHours,
   pct,
+  rainChance,
   trend,
   type Window,
 } from "./insights";
@@ -78,10 +81,11 @@ export function rainSummary(r: Report, p: Prefs): { level: RainLevel; text: stri
   const rows = all.slice(1).length ? all.slice(1) : all;
   const peak = rows.reduce<(typeof rows)[number] | null>((best, x) => (best === null || x.prob > best.prob ? x : best), null);
   if (isRainingNow(r)) {
-    return { level: "now", text: t(lang, "raining_now"), more: peak && peak.prob >= 40 ? t(lang, "raining_more", { p: peak.prob }) : "" };
+    return { level: "now", text: t(lang, "raining_now"), more: peak && peak.prob >= RAIN_POSSIBLE ? t(lang, "raining_more") : "" };
   }
-  if (peak && peak.prob >= 60) return { level: "likely", text: t(lang, "rain_likely", { h: hr(peak.time, p), p: peak.prob }), more: "" };
-  if (peak && peak.prob >= 30) return { level: "chance", text: t(lang, "rain_chance", { h: hr(peak.time, p), p: peak.prob }), more: "" };
+  // words, not the percentage: the number overstates the chance (see RAIN_LIKELY)
+  if (peak && peak.prob >= RAIN_LIKELY) return { level: "likely", text: t(lang, "rain_likely", { h: hr(peak.time, p) }), more: "" };
+  if (peak && peak.prob >= RAIN_POSSIBLE) return { level: "chance", text: t(lang, "rain_chance", { h: hr(peak.time, p) }), more: "" };
   return { level: "none", text: t(lang, "rain_none"), more: "" };
 }
 
@@ -120,7 +124,7 @@ export function tips(r: Report, lang: Lang): string[] {
   const di = dailyIndex(r);
   const out: string[] = [];
   const upcoming = nextHours(r, 7);
-  if (pct(d.precipitation_probability_max[di]) >= 50 || upcoming.some((x) => x.prob >= 50)) out.push("☂️ " + t(lang, "tip_umbrella"));
+  if (pct(d.precipitation_probability_max[di]) >= RAIN_POSSIBLE || upcoming.some((x) => x.prob >= RAIN_POSSIBLE)) out.push("☂️ " + t(lang, "tip_umbrella"));
   if (upcoming.some((x) => x.code != null && STORM_CODES.has(x.code))) out.push("⚡ " + t(lang, "tip_storm"));
   const uv = d.uv_index_max[di] ?? 0;
   if (uv >= 8) out.push("🧴 " + t(lang, "tip_uv_vhigh"));
@@ -137,11 +141,16 @@ export function tips(r: Report, lang: Lang): string[] {
   return out.length ? out : ["😎 " + t(lang, "tip_comfy")];
 }
 
+/** "Rain likely" / "Showers possible" / "Rain unlikely" for a whole day (shared by the chat and the mini app). */
+export function dayRainText(prob: number, lang: Lang): string {
+  return t(lang, `rain_day_${rainChance(prob)}`);
+}
+
 /** Tips for a whole future day (index into wx.daily), from its daily values. */
 export function dayTips(r: Report, di: number, lang: Lang): string[] {
   const d = r.wx.daily;
   const out: string[] = [];
-  if (pct(d.precipitation_probability_max[di]) >= 50) out.push("☂️ " + t(lang, "tip_umbrella"));
+  if (pct(d.precipitation_probability_max[di]) >= RAIN_POSSIBLE) out.push("☂️ " + t(lang, "tip_umbrella"));
   const code = d.weather_code[di];
   if (code != null && STORM_CODES.has(code)) out.push("⚡ " + t(lang, "tip_storm"));
   const uv = d.uv_index_max[di] ?? 0;
@@ -365,7 +374,7 @@ export function tomorrowMessage(r: Report, p: Prefs): string {
   if (!hidden.has("rain")) {
     const mm = d.precipitation_sum?.[di];
     key.push(
-      `💧 ${t(lang, "rain_chance_day", { p: pct(d.precipitation_probability_max[di]) })}` +
+      `💧 ${dayRainText(pct(d.precipitation_probability_max[di]), lang)}` +
         (mm != null && mm >= 1 ? t(lang, "rain_total", { mm: mm.toFixed(0) }) : ""),
     );
   }
@@ -434,7 +443,7 @@ export function weekMessage(r: Report, p: Prefs): string {
 
 // ----------------------------------------------------------------- alerts & inline
 export function rainAlertMessage(r: Report, p: Prefs, a: { time: string; prob: number }): string {
-  return t(p.lang, "alert_rain", { place: esc(placeLabel(r.place)), h: hr(a.time, p), p: a.prob });
+  return t(p.lang, "alert_rain", { place: esc(placeLabel(r.place)), h: hr(a.time, p) });
 }
 
 export function aqiAlertMessage(r: Report, p: Prefs): string {

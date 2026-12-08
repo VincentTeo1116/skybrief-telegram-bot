@@ -185,7 +185,7 @@ describe("day details and the hourly chart's numbers", () => {
     expect(tomorrow.periods.map((p) => p.label)).toEqual(["Morning", "Afternoon", "Evening"]);
     expect(tomorrow.periods[0]).toMatchObject({ icon: "partly-day", cond: "Partly cloudy", prob: 10 });
     expect(tomorrow.periods[2].icon).toBe("partly-night"); // the evening gets the night icon
-    expect(tomorrow).toMatchObject({ rain: "Rain chance 10%", wind: "Wind up to 18 km/h", uv: "UV 9 · Very high", sun: "Sunrise 7:01 AM · Sunset 7:12 PM", best: "Best time outside: 5–10 PM" });
+    expect(tomorrow).toMatchObject({ rain: "Rain unlikely", wind: "Wind up to 18 km/h", uv: "UV 9 · Very high", sun: "Sunrise 7:01 AM · Sunset 7:12 PM", best: "Best time outside: 5–10 PM" });
     expect(tomorrow.air).toBe("Expected peak ~95 around 3 PM (model) · Moderate");
     expect(tomorrow.tips.length).toBeGreaterThan(0);
   });
@@ -200,7 +200,7 @@ describe("day details and the hourly chart's numbers", () => {
     expect(far.air).toBeNull();
     expect(far.best).toBe("Best time outside: 5–10 PM");
     const rainy = buildDashboard(makeReport(null, { prob: 80 }), P()).daily[2].detail;
-    expect(rainy.rain).toBe("Rain chance 80%");
+    expect(rainy.rain).toBe("Showers possible");
     expect(rainy.best).toBe("No comfortable window outside");
     expect(rainy.air).toBeNull();
   });

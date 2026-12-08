@@ -79,7 +79,9 @@ describe("headline: what matters most", () => {
     expect(mood(withAqi(120))).toBe("airSensitive");
     expect(mood(makeReport(MODEL_AQ, { prob: 5, uv: 9, feels: 29 }))).toBe("uv");
     expect(mood(makeReport(MODEL_AQ, { prob: 5, uv: 3, feels: 35 }))).toBe("hot");
-    expect(mood(makeReport(MODEL_AQ, { prob: 40, uv: 3, feels: 29 }))).toBe("chance");
+    expect(mood(makeReport(MODEL_AQ, { prob: 60, uv: 3, feels: 29 }))).toBe("chance");
+    expect(mood(makeReport(MODEL_AQ, { prob: 49, uv: 3, feels: 29 }))).toBe("nice"); // under 50%: no rain talk
+    expect(mood(makeReport(MODEL_AQ, { prob: 60, uv: 9, feels: 35 }))).toBe("chance"); // an umbrella outranks the everyday sun and heat lines
     // rain beats bad air; bad air beats heat
     expect(mood(makeReport({ ...MODEL_AQ, aqi: 200 }, { rainAt: 2, feels: 40 }))).toBe("rain");
     expect(mood(withAqi(200, { feels: 40 }))).toBe("airBad");
@@ -139,7 +141,7 @@ describe("headline: what matters most", () => {
     mild.wx.daily.apparent_temperature_max = mild.wx.daily.apparent_temperature_max!.map(() => 31);
     expect(tomorrowMood(mild, 2)).toBe("nice");
     expect(tomorrowMood(makeReport(MODEL_AQ, { code: 95 }), 2)).toBe("storm");
-    expect(tomorrowMood(makeReport(MODEL_AQ, { prob: 80 }), 2)).toBe("rain");
+    expect(tomorrowMood(makeReport(MODEL_AQ, { prob: 95 }), 2)).toBe("rain");
   });
 });
 

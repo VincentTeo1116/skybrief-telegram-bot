@@ -61,7 +61,7 @@ describe("rain alert decision", () => {
   const wet = makeReport(null, { rainAt: 1 });
 
   it("alerts a user who opted in when rain is imminent", () => {
-    expect(decideRain(makeUser({ rainAlerts: true }), wet, NOW)).toEqual({ time: "2026-11-03T09:00", prob: 85, mm: 1.5 });
+    expect(decideRain(makeUser({ rainAlerts: true }), wet, NOW)).toEqual({ time: "2026-11-03T09:00", prob: 95, mm: 1.5 });
   });
 
   it("never alerts users who haven't opted in", () => {

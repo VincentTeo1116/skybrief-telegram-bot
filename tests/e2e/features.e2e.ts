@@ -252,7 +252,7 @@ test("FR-15 tapping a day opens its details; one at a time; works by keyboard", 
   const detail = page.locator("#day-detail-1");
   await expect(detail).toBeVisible();
   await expect(detail.locator(".period")).toHaveCount(3);
-  for (const text of ["Morning", "Afternoon", "Evening", "Rain chance 10%", "Wind up to 18 km/h", "UV 9 · Very high", "Sunrise 7:01 AM · Sunset 7:12 PM", "Best time outside:"]) await expect(detail).toContainText(text);
+  for (const text of ["Morning", "Afternoon", "Evening", "Rain unlikely", "Wind up to 18 km/h", "UV 9 · Very high", "Sunrise 7:01 AM · Sunset 7:12 PM", "Best time outside:"]) await expect(detail).toContainText(text);
   await expect(detail.locator(".tips li").first()).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await page.locator("#forecast").screenshot({ path: `${SHOTS}/day-detail-390.png` });
@@ -685,6 +685,9 @@ test("the first-time guide closes with 'Got it', the close button, a tap outside
     await page.evaluate(() => undefined);
     await openApp(page, { userId: ACTIVE, firstTime: true });
     await ready(page);
+    // ready() can be satisfied by the saved copy while the fresh request is still running. When that request ends it
+    // may show the guide and record it as seen, so wait for it BEFORE forgetting the record.
+    await page.waitForLoadState("networkidle");
     await page.evaluate(() => localStorage.removeItem("skybrief.tips.v1"));
     await page.reload();
     await ready(page);

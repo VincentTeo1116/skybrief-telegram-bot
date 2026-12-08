@@ -128,7 +128,7 @@ function forecast(lat, lon) {
       time: hours,
       temperature_2m: hours.map((_, i) => 26 + 6 * sinDay(i % 24)),
       apparent_temperature: hours.map((_, i) => 30 + 6 * sinDay(i % 24)),
-      precipitation_probability: hours.map((_, i) => (rainy(i) ? 85 : state.prob)),
+      precipitation_probability: hours.map((_, i) => (rainy(i) ? 95 : state.prob)),
       precipitation: hours.map((_, i) => (rainy(i) ? 1.5 : 0)),
       weather_code: hours.map((_, i) => (rainy(i) ? 63 : 2)),
       uv_index: hours.map((_, i) => 9 * sinDay(i % 24) ** 2),

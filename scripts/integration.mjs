@@ -200,7 +200,7 @@ try {
   const msgs = sentTo(n, ADMIN);
   const report = msgs[1];
   check("welcome + report arrive, with the bottom keyboard", text(msgs[0]).includes("SkyBrief") && !!msgs[0].body.reply_markup?.keyboard);
-  check("report has weather, air, rain, tips", ["Kuala Lumpur", "Humidity", "AQI", "No rain expected", "Tips"].every((s) => text(report).includes(s)), text(report).slice(0, 200));
+  check("report has weather, air, rain, tips", ["Kuala Lumpur", "Humidity", "AQI", "Rain unlikely", "Tips"].every((s) => text(report).includes(s)), text(report).slice(0, 200));
   check("report greets by first name and opens with a verdict, with quote blocks and no divider lines", /Good (morning|afternoon|evening), Boss!/.test(text(report)) && text(report).includes("<blockquote>") && text(report).includes("<blockquote expandable>") && !text(report).includes("┈"), text(report).slice(0, 300));
   check("report has the NEW 'Best time outside' section", text(report).includes("Best time outside") && text(report).includes("comfortable temperature"));
   check("report compares with yesterday (📈 3° warmer)", text(report).includes("📈 3° warmer than yesterday"));
@@ -235,7 +235,7 @@ try {
   n = mark();
   await tap(ADMIN, "v:tomorrow");
   const tm = await waitFor(() => edits(n)[0]);
-  check("Tomorrow view: forecast, parts of the day, best time, tips", !!tm && ["Tomorrow", "Morning", "Afternoon", "Evening", "Rain chance", "Best time outside", "Tips"].every((s) => text(tm).includes(s)), text(tm ?? {}).slice(0, 300));
+  check("Tomorrow view: forecast, parts of the day, best time, tips", !!tm && ["Tomorrow", "Morning", "Afternoon", "Evening", "Rain unlikely", "Best time outside", "Tips"].every((s) => text(tm).includes(s)), text(tm ?? {}).slice(0, 300));
   check("Tomorrow view: air-quality peak (model)", !!tm && /Expected peak ~\d+ around/.test(text(tm)));
   check("Tomorrow view offers Today and not itself", !!tm && !!btn(tm, "v:now") && !btn(tm, "v:tomorrow"));
   n = mark();
@@ -430,7 +430,7 @@ try {
   n = mark();
   await trigger();
   const rain = await waitFor(() => sentTo(n, ALICE, (c) => text(c).includes("Rain alert"))[0]);
-  check("rain alert arrives when rain is imminent", !!rain && /Rain likely around \d+ [AP]M \(85%\)/.test(text(rain)) && text(rain).includes("umbrella"), text(rain ?? {}));
+  check("rain alert arrives when rain is imminent", !!rain && /Rain likely around \d+ [AP]M\./.test(text(rain)) && text(rain).includes("umbrella"), text(rain ?? {}));
   check("rain alert has Mute + Full report buttons", !!rain && !!btn(rain, "mute:rain") && !!btn(rain, "v:now"));
   n = mark();
   await trigger();

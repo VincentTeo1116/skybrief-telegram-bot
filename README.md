@@ -89,7 +89,7 @@ Design notes, requirements, fallbacks and test evidence are in `docs/`.
 | | Rain alert | Air-quality alert |
 |---|---|---|
 | **Turn on** | ⚙️ Settings → 🔔 Alerts & reports | same page; pick `AQI ≥101`, `≥151` or `≥201` |
-| **Fires when** | rain is likely (≥60%) within the next 1–2 hours and it is not already raining | AQI (measured if available) reaches your level |
+| **Fires when** | rain is likely (forecast 90% or more) within the next 1–2 hours and it is not already raining | AQI (measured if available) reaches your level |
 | **Won't repeat** | for 3 hours | until AQI falls 10 points below your level, and not within 3 hours |
 | **Mute** | 🔕 button on the alert itself | 🔕 button on the alert itself |
 
